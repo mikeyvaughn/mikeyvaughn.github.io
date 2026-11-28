@@ -43,16 +43,19 @@
       svg.querySelector('defs').append(filter);svg.setAttribute('filter',`url(#${filterId})`);
     }
     art.classList.toggle('on-header',section.classList.contains('header-band'));
-    return{section,art,layer,header:section.classList.contains('header-band'),footer:section.classList.contains('footer'),statement:section.classList.contains('statement'),digital:section.classList.contains('digital'),zoneHeight:0,point:null,heading:{x:Math.random()<.5?-1:1,y:0},bank:null,phase:Math.random()*Math.PI*2,open:.98,bob:0,flight:null,elapsed:0,width:0,height:0,obstacles:[],waypoints:[],safe:false,scale:1,outing:0,outingLimit:outingDuration(section.classList.contains('header-band')),cooldown:0,fadeOut:0};
+    return{section,art,layer,header:section.classList.contains('header-band'),footer:section.classList.contains('footer'),statement:section.classList.contains('statement'),visitSide:'right',digital:section.classList.contains('digital'),zoneHeight:0,point:null,heading:{x:Math.random()<.5?-1:1,y:0},bank:null,phase:Math.random()*Math.PI*2,open:.98,bob:0,flight:null,elapsed:0,width:0,height:0,obstacles:[],waypoints:[],safe:false,scale:1,outing:0,outingLimit:outingDuration(section.classList.contains('header-band')),cooldown:0,fadeOut:0};
   });
   template.remove();
   function bounds(scene){
     const right=Math.max(9,scene.width-scene.art.offsetWidth-8);
-    // Both entrances and the whole flight stay in the requested right-hand area.
-    const requestedLeft=scene.width>760?(scene.header&&scene.navRoute?scene.navRoute.left:scene.statement?scene.width*.6:8):8;
+    // Alternate roomy desktop pockets on each visit, without crossing the text.
+    const alternating=scene.width>760&&(scene.statement||scene.footer);
+    const introSide=alternating&&scene.visitSide==='intro';
+    const requestedLeft=scene.width>760?(scene.header&&scene.navRoute?scene.navRoute.left:alternating&&!introSide?scene.width*.6:8):8;
+    const requestedRight=introSide?Math.min(right,scene.width*.6-scene.art.offsetWidth):right;
     const radius=scene.art.offsetWidth*.48,cy=scene.art.offsetHeight*.525;
     const top=Math.max(6,Math.ceil(radius-cy)+6);
-    return{left:Math.min(right,Math.max(8,requestedLeft)),right:scene.header&&scene.navRoute?Math.min(right,scene.navRoute.right):right,top,bottom:Math.max(top+1,(scene.zoneHeight||scene.height)-cy-radius-6)};
+    return{left:Math.min(right,Math.max(8,requestedLeft)),right:scene.header&&scene.navRoute?Math.min(right,scene.navRoute.right):requestedRight,top,bottom:Math.max(top+1,(scene.zoneHeight||scene.height)-cy-radius-6)};
   }
   function footprint(scene,p,padding=8,scale=1){
     const w=scene.art.offsetWidth,h=scene.art.offsetHeight;
@@ -160,6 +163,12 @@
   }
   function entrance(scene){
     // Reposition only while invisible, never in response to scrolling.
+    if(scene.width>760&&(scene.statement||scene.footer)){
+      scene.visitSide=scene.visitSide==='right'?'intro':'right';
+      measureContent(scene);
+      // If a compact layout has no clear pocket, retain the safe opposite side.
+      if(!scene.safe){scene.visitSide=scene.visitSide==='right'?'intro':'right';measureContent(scene);}
+    }
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
     nextFlight(scene);
     if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.right,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
