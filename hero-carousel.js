@@ -14,7 +14,7 @@
   const interval = 3000;
   let current = 0;
   let userPaused = reducedMotion.matches;
-  let hovered = false;
+  let keyboardFocused = false;
   let visible = true;
   let timer;
   let pointerStart;
@@ -33,12 +33,11 @@
   };
   const schedule = () => {
     clearTimeout(timer);
-    if (!userPaused && !hovered && visible && !document.hidden) {
+    if (!userPaused && !keyboardFocused && visible && !document.hidden) {
       timer = setTimeout(() => show(current + 1), interval);
     }
   };
-  const show = async (index, manual = false) => {
-    if (manual) userPaused = true;
+  const show = async index => {
     updatePlayback();
     clearTimeout(timer);
     const target = (index + slides.length) % slides.length;
@@ -65,42 +64,43 @@
   };
   playButton.addEventListener('click', () => {
     userPaused = !userPaused;
+    if (!userPaused) keyboardFocused = false;
     updatePlayback();
     schedule();
   });
-  carousel.querySelector('[data-previous]').addEventListener('click', () => show(current - 1, true));
-  carousel.querySelector('[data-next]').addEventListener('click', () => show(current + 1, true));
-  dots.forEach((dot, i) => dot.addEventListener('click', () => show(i, true)));
-  carousel.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse') { hovered = true; schedule(); }
-  });
-  carousel.addEventListener('pointerleave', event => {
-    if (event.pointerType === 'mouse') { hovered = false; schedule(); }
+  carousel.querySelector('[data-previous]').addEventListener('click', () => show(current - 1));
+  carousel.querySelector('[data-next]').addEventListener('click', () => show(current + 1));
+  dots.forEach((dot, i) => dot.addEventListener('click', () => show(i)));
+  // Pointer navigation restarts the interval; only Pause sets persistent pause.
+  carousel.addEventListener('pointerdown', () => {
+    if (keyboardFocused) { keyboardFocused = false; schedule(); }
   });
   carousel.addEventListener('focusin', event => {
     if (event.target !== playButton && event.target.matches(':focus-visible')) {
-      userPaused = true; updatePlayback(); schedule();
+      keyboardFocused = true; schedule();
     }
+  });
+  carousel.addEventListener('focusout', event => {
+    if (!carousel.contains(event.relatedTarget)) { keyboardFocused = false; schedule(); }
   });
   stage.addEventListener('keydown', event => {
     if (event.target !== stage) return;
     if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
       const target = event.key === 'Home' ? 0 : event.key === 'End' ? slides.length - 1 : current + (event.key === 'ArrowRight' ? 1 : -1);
-      show(target, true);
+      show(target);
     }
   });
   stage.addEventListener('pointerdown', event => {
     if (event.target.closest('button')) return;
-    // A touch may start a vertical page scroll. Pause only after a confirmed
-    // horizontal swipe, explicit control action, or keyboard interaction.
+    // Vertical scrolling does not pause playback; a horizontal swipe changes photos.
     pointerStart = { x: event.clientX, y: event.clientY };
   });
   stage.addEventListener('pointerup', event => {
     if (!pointerStart) return;
     const dx = event.clientX - pointerStart.x;
     const dy = event.clientY - pointerStart.y;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.25) show(current + (dx < 0 ? 1 : -1), true);
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.25) show(current + (dx < 0 ? 1 : -1));
     pointerStart = null;
   });
   stage.addEventListener('pointercancel', () => { pointerStart = null; });
