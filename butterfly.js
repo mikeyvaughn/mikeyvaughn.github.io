@@ -382,7 +382,7 @@
       if(active.cooldown>0){active.cooldown=Math.max(0,active.cooldown-delta);if(active.cooldown===0){active.outing=0;active.outingLimit=outingDuration(active.header);entrance(active);}}
       else{
         advance(active,delta);active.outing+=delta;
-        if(active.fadeOut>0){active.fadeOut-=delta;if(active.fadeOut<=0)active.cooldown=active.width<=760?3000:3000+Math.random()*1000;}
+        if(active.fadeOut>0){active.fadeElapsed=(active.fadeElapsed||0)+delta;active.fadeOut-=delta;if(active.fadeOut<=0){active.cooldown=active.width<=760?Math.max(0,3000-active.fadeElapsed):3000+Math.random()*1000;active.fadeElapsed=0;}}
         else if(!active.header&&active.outing>active.outingLimit)active.fadeOut=1400;
       }
     }
