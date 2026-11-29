@@ -34,3 +34,7 @@ body:has(.masthead.menu-open) .mfv-butterfly-surface{visibility:hidden}
 /* Desktop pointer proximity reveals the original drawing in monarch colors without intercepting links. */
 
 .mfv-butterfly.is-color-active{transition:opacity .12s ease}
+
+/* A clear descent lane beside mobile workplace copy. */
+@media(max-width:760px){.statement .statement-copy{padding-right:72px}}
+@media(max-width:359px){.statement .statement-copy{padding-right:64px}}
