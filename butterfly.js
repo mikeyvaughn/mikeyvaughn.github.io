@@ -173,9 +173,8 @@
     nextFlight(scene);
     if(scene.mobileLane){
       const b=bounds(scene);scene.point={x:(b.left+b.right)/2,y:b.top};
-      scene.flight.vx=0;scene.flight.vy=scene.flight.speed;
-      scene.flight.mobilePhase=0;
-      scene.flight.vx=1;scene.flight.vy=0;
+      scene.flight.vx=(Math.random()-.5)*4;scene.flight.vy=scene.flight.speed*.75;
+      scene.flight.mobileTarget=null;scene.flight.mobileDirection=1;
     }
     if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.left,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
     scene.bank=Math.atan2(scene.flight.vy,scene.flight.vx)*180/Math.PI+90;paint(scene);
@@ -259,16 +258,24 @@
     const glide=smooth((cycleTime-f.burst)/180)*(1-smooth((cycleTime-cycle+180)/180));
     scene.phase+=delta/f.cadence*Math.PI*2*(1-glide);
     if(scene.mobileLane){
-      // A continuous down-and-up loop with smooth turns inside the clear mobile lane.
+      // Free velocity follows changing open-space targets, rather than a repeating curve.
       const b=bounds(scene),span=Math.max(1,b.bottom-b.top);
-      if(f.mobilePhase==null){
-        const phase=Math.acos(clamp(1-2*(scene.point.y-b.top)/span,-1,1));
-        f.mobilePhase=f.vy<0?Math.PI*2-phase:phase;
+      if(!f.mobileTarget||Math.hypot(f.mobileTarget.x-scene.point.x,f.mobileTarget.y-scene.point.y)<36){
+        let direction=f.mobileDirection||(f.vy<0?-1:1);
+        if(scene.point.y>b.bottom-76)direction=-1;
+        else if(scene.point.y<b.top+76)direction=1;
+        else if(Math.random()<.2)direction*=-1;
+        f.mobileDirection=direction;
+        const distance=span*(.28+Math.random()*.34);
+        f.mobileTarget={x:b.left+2+Math.random()*Math.max(0,b.right-b.left-4),y:clamp(scene.point.y+direction*distance,b.top+12,b.bottom-12)};
       }
-      f.mobilePhase+=dt*Math.PI*f.speed/span;
-      const t=f.mobilePhase,mid=(b.left+b.right)/2,range=(b.right-b.left)*.4;
-      const next={x:mid+range*(Math.sin(t)+.12*Math.sin(t*3)*Math.sin(t)**2),y:b.top+span*(1-Math.cos(t))/2};
-      f.vx=(next.x-scene.point.x)/Math.max(dt,.001);f.vy=(next.y-scene.point.y)/Math.max(dt,.001);
+      const target=f.mobileTarget,direction=Math.sign(target.y-scene.point.y)||f.mobileDirection;
+      const edgeRoom=direction>0?b.bottom-scene.point.y:scene.point.y-b.top;
+      const desiredY=direction*f.speed*(.88-.18*glide)*(.35+.65*smooth(edgeRoom/70));
+      const desiredX=(target.x-scene.point.x)*.85+1.3*Math.sin(f.clock/1700)+.6*Math.sin(f.clock/730);
+      const response=1-Math.exp(-dt/.8);
+      f.vx+=(desiredX-f.vx)*response;f.vy+=(desiredY-f.vy)*response;
+      const next={x:clamp(scene.point.x+f.vx*dt,b.left,b.right),y:clamp(scene.point.y+f.vy*dt,b.top,b.bottom)};
       if(clearPosition(scene,next)){scene.point=next;f.blocked=0;}else f.blocked+=delta;
       f.pattern=null;
       if(f.blocked>350&&scene.fadeOut<=0)scene.fadeOut=1200;
