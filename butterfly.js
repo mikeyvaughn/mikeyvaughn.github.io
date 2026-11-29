@@ -166,6 +166,12 @@
       clock:Math.random()*500,blocked:0,pattern:null,patternNext:2400+Math.random()*2000,completedLoops:0,headingPass:!!(scene.mobileLane&&scene.contourVisit)};scene.elapsed=0;
     scene.heading={x:Math.cos(angle),y:Math.sin(angle)};
   }
+  function mobileEntry(scene){
+    const b=bounds(scene);
+    const headingPoints=scene.contourVisit?scene.waypoints.filter(p=>p.y<=scene.headingContourBottom-20&&p.x>scene.width*.45):[];
+    if(headingPoints.length)return{...headingPoints.sort((a,c)=>c.y-a.y||c.x-a.x)[0]};
+    return{...(scene.waypoints.slice().sort((a,c)=>Math.abs(a.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))-Math.abs(c.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))||c.x-a.x)[0]||{x:b.right,y:b.top})};
+  }
   function entrance(scene){
     // Reposition only while invisible, never in response to scrolling.
     if(scene.width>760&&(scene.statement||scene.footer)){
@@ -178,7 +184,7 @@
     if(scene.mobileLane)scene.contourVisit=!scene.contourVisit;
     nextFlight(scene);
     if(scene.mobileLane){
-      const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,c)=>Math.abs(a.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))-Math.abs(c.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))||c.x-a.x)[0]||{x:b.right,y:b.top})};
+      scene.point=mobileEntry(scene);
       scene.flight.vx=(Math.random()-.5)*4;scene.flight.vy=-scene.flight.speed*.75;
       scene.flight.mobileTarget=null;scene.flight.mobileDirection=-1;
     }
@@ -213,7 +219,7 @@
     }
     const b=bounds(scene);
     const resizedPoint=scene.point?{x:clamp(scene.point.x,b.left,b.right),y:clamp(scene.point.y,b.top,b.bottom)}:null;
-    scene.point=resizedPoint&&clearPoint(scene,resizedPoint)?resizedPoint:randomPoint(scene);
+    scene.point=resizedPoint&&clearPoint(scene,resizedPoint)?resizedPoint:scene.mobileLane?mobileEntry(scene):randomPoint(scene);
     if(firstFlight)entrance(scene);else nextFlight(scene);
   }
   function showScene(){
