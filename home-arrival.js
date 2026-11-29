@@ -52,7 +52,7 @@
     const beat=q<.56?.98-.74*ease(q/.56):.24+.74*ease((q-.56)/.44);
     const settle=rest?1:t<approach?ease(Math.max(0,(t-approach+650)/650)):1-ease(Math.min(1,(t-approach-perch)/500));
     const flying=beat*(1-glide)+.96*glide;
-    const opening=flying*(1-settle)+(.46+.025*Math.sin(t*.003))*settle;
+    const opening=flying*(1-settle)+(.9+.08*Math.cos((t-approach)*.0035))*settle;
     const lift=.14*(1-opening)*(1-glide)*(1-settle);
     art.style.setProperty('--wing-open',String(opening));art.style.setProperty('--wing-right-open',String(opening));
     art.style.setProperty('--wing-lift',String(lift));art.style.setProperty('--wing-right-lift',String(-lift));
