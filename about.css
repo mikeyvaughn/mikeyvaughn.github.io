@@ -64,9 +64,9 @@
 .about-story-copy .about-story-closing{font-weight:700}
 
 /* An occasional soft highlight on existing star cutouts, only in the About showcase. */
-.about-story-symbol .logo-story-star{fill:var(--paper);opacity:0}
+.about-story-symbol .logo-story-star{fill:#f8d781;opacity:0}
 .about-logo-story.is-twinkling .logo-story-star{animation:logo-story-star-twinkle 30s ease-in-out infinite;animation-delay:.15s}
 .about-logo-story.is-twinkling .logo-story-star-2{animation-delay:10.15s}
 .about-logo-story.is-twinkling .logo-story-star-3{animation-delay:20.15s}
-@keyframes logo-story-star-twinkle{0%,10%,100%{opacity:0;filter:drop-shadow(0 0 0 transparent)}3%,5%{opacity:1;filter:drop-shadow(0 0 .75px rgba(250,245,233,.7))}}
+@keyframes logo-story-star-twinkle{0%,10%,100%{opacity:0;filter:drop-shadow(0 0 0 transparent)}3%,5%{opacity:1;filter:drop-shadow(0 0 .75px rgba(248,215,129,.7))}}
 @media(prefers-reduced-motion:reduce){.about-logo-story .about-story-symbol .logo-story-star{animation:none;opacity:0;filter:none}}
