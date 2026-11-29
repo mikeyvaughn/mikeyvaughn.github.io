@@ -267,11 +267,11 @@
       const b=bounds(scene),span=Math.max(1,b.bottom-b.top);
       if(!f.mobileTarget||Math.hypot(f.mobileTarget.x-scene.point.x,f.mobileTarget.y-scene.point.y)<34){
         let direction=f.mobileDirection||(f.vy<0?-1:1);
-        if(scene.point.y>b.bottom-70)direction=-1;
-        else if(scene.point.y<b.top+70)direction=1;
+        if(scene.point.y>b.bottom-45)direction=-1;
+        else if(scene.point.y<b.top+28)direction=1;
         else if(Math.random()<.05)direction*=-1;
         const reach=Math.min(280,Math.max(130,span*.52));
-        const candidates=sign=>scene.waypoints.filter(p=>(p.y-scene.point.y)*sign>50&&Math.abs(p.y-scene.point.y)<reach&&clearSegment(scene,scene.point,p));
+        const candidates=sign=>scene.waypoints.filter(p=>(p.y-scene.point.y)*sign>35&&Math.abs(p.y-scene.point.y)<reach&&clearSegment(scene,scene.point,p));
         let choices=candidates(direction);
         if(!choices.length){direction*=-1;choices=candidates(direction);}
         f.mobileDirection=direction;
