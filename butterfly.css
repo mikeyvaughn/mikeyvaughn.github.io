@@ -36,5 +36,5 @@ body:has(.masthead.menu-open) .mfv-butterfly-surface{visibility:hidden}
 .mfv-butterfly.is-color-active{transition:opacity .12s ease}
 
 /* A clear descent lane beside mobile workplace copy. */
-@media(max-width:760px){.statement .statement-copy,.statement h2{padding-right:32px}}
-@media(max-width:359px){.statement .statement-copy{padding-right:24px}.statement h2{padding-right:16px}}
+@media(max-width:760px){.statement{padding-block:44px}.statement .statement-copy{padding-right:48px}.statement h2{padding-right:64px}}
+@media(max-width:359px){.statement .statement-copy,.statement h2{padding-right:40px}}
