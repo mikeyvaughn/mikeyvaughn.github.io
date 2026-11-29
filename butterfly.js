@@ -163,7 +163,7 @@
       turn:0,turnTarget:(Math.random()-.5)*1.1,steerTime:0,steerLimit:1400+Math.random()*1800,
       speed,speedTarget:speed,windX:0,windY:0,windTargetX:0,windTargetY:0,
       cadence:300+Math.random()*70,burst:900+Math.random()*650,coast:850+Math.random()*850,
-      clock:Math.random()*500,blocked:0,pattern:null,patternNext:2400+Math.random()*2000,completedLoops:0};scene.elapsed=0;
+      clock:Math.random()*500,blocked:0,pattern:null,patternNext:2400+Math.random()*2000,completedLoops:0,headingPass:!!(scene.mobileLane&&scene.contourVisit)};scene.elapsed=0;
     scene.heading={x:Math.cos(angle),y:Math.sin(angle)};
   }
   function entrance(scene){
@@ -175,6 +175,7 @@
       if(!scene.safe){scene.visitSide=scene.visitSide==='right'?'intro':'right';measureContent(scene);}
     }
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
+    if(scene.mobileLane)scene.contourVisit=!scene.contourVisit;
     nextFlight(scene);
     if(scene.mobileLane){
       const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,c)=>Math.abs(a.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))-Math.abs(c.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))||c.x-a.x)[0]||{x:b.right,y:b.top})};
@@ -196,6 +197,7 @@
     if(scene.mobileLane){
       const root=scene.section.getBoundingClientRect(),label=scene.section.querySelector('.eyebrow').getBoundingClientRect();
       scene.mobileLaneTop=label.bottom-root.top+18;
+      scene.headingContourBottom=scene.section.querySelector('h2').getBoundingClientRect().bottom-root.top;
     }
     scene.zoneHeight=height;
     if(scene.digital){
@@ -267,16 +269,17 @@
       if(!f.mobileTarget||Math.hypot(f.mobileTarget.x-scene.point.x,f.mobileTarget.y-scene.point.y)<34){
         let direction=f.mobileDirection||(f.vy<0?-1:1);
         if(scene.point.y>b.bottom-45)direction=-1;
-        else if(scene.point.y<b.top+28)direction=1;
+        else if(scene.point.y<b.top+28){direction=1;f.headingPass=false;}
         else if(Math.random()<.05)direction*=-1;
-        const reach=Math.min(280,Math.max(130,span*.52));
+        const tracing=f.headingPass&&direction<0&&scene.point.y<(scene.headingContourBottom||b.top)+110;
+        const reach=tracing?110:Math.min(280,Math.max(130,span*.52));
         const candidates=sign=>scene.waypoints.filter(p=>(p.y-scene.point.y)*sign>35&&Math.abs(p.y-scene.point.y)<reach&&clearSegment(scene,scene.point,p));
         let choices=candidates(direction);
         if(!choices.length){direction*=-1;choices=candidates(direction);}
         f.mobileDirection=direction;
         let best=-Infinity,target=null;
         for(const p of choices){
-          const score=Math.abs(p.x-scene.point.x)*.65+Math.abs(p.y-scene.point.y)*.45+Math.random()*25;
+          const score=Math.abs(p.x-scene.point.x)*.65+Math.abs(p.y-scene.point.y)*.45+Math.random()*25+(tracing?(b.right-p.x)*1.6:0);
           if(score>best){best=score;target=p;}
         }
         f.mobileTarget=target||{...scene.point};
