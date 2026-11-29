@@ -334,11 +334,31 @@
   addEventListener('pointerdown',trackPointer,{passive:true});
   addEventListener('pointerout',event=>{if(!event.relatedTarget)pointer=null;},{passive:true});
   addEventListener('blur',()=>{pointer=null;});
+  // Touch reveals are deliberate taps, never vertical scrolling or link activation.
+  let touchCandidate=null;
+  addEventListener('pointerdown',event=>{
+    if(event.pointerType!=='touch'||event.target.closest('a,button,summary,input,select,textarea'))return;
+    const scene=scenes.find(scene=>{
+      if(!scene.art.classList.contains('is-visible'))return false;
+      const r=scene.art.getBoundingClientRect(),pad=8;
+      return event.clientX>=r.left-pad&&event.clientX<=r.right+pad&&event.clientY>=r.top-pad&&event.clientY<=r.bottom+pad;
+    });
+    touchCandidate=scene?{scene,id:event.pointerId,x:event.clientX,y:event.clientY,time:performance.now()}:null;
+  },{passive:true});
+  addEventListener('pointermove',event=>{
+    if(touchCandidate&&event.pointerId===touchCandidate.id&&Math.hypot(event.clientX-touchCandidate.x,event.clientY-touchCandidate.y)>12)touchCandidate=null;
+  },{passive:true});
+  addEventListener('pointerup',event=>{
+    if(!touchCandidate||event.pointerId!==touchCandidate.id)return;
+    if(Math.hypot(event.clientX-touchCandidate.x,event.clientY-touchCandidate.y)<=12&&performance.now()-touchCandidate.time<600)touchCandidate.scene.touchRevealUntil=performance.now()+2400;
+    touchCandidate=null;
+  },{passive:true});
+  addEventListener('pointercancel',()=>{touchCandidate=null;},{passive:true});
   function revealColor(scene,delta){
-    let hit=false;
+    let hit=scene.art.classList.contains('is-visible')&&(scene.touchRevealUntil||0)>performance.now();
     if(pointer&&mouseHover.matches&&innerWidth>760&&scene.art.classList.contains('is-visible')){
       const r=scene.art.getBoundingClientRect();
-      hit=pointer.x>=r.left&&pointer.x<=r.right&&pointer.y>=r.top&&pointer.y<=r.bottom;
+      hit=hit||(pointer.x>=r.left&&pointer.x<=r.right&&pointer.y>=r.top&&pointer.y<=r.bottom);
     }
     const amount=1-Math.exp(-Math.min(delta,50)/(hit?120:220)),previousColor=scene.color||0;
     scene.color=previousColor+((hit?1:0)-previousColor)*amount;
