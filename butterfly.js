@@ -194,9 +194,8 @@
     scene.mobileLane=scene.statement&&width<=760;
     scene.mobileLaneTop=0;
     if(scene.mobileLane){
-      scene.art.style.width=width<360?'48px':'56px';
       const root=scene.section.getBoundingClientRect(),label=scene.section.querySelector('.eyebrow').getBoundingClientRect();
-      scene.mobileLaneTop=label.bottom-root.top+12;
+      scene.mobileLaneTop=label.bottom-root.top+18;
     }
     scene.zoneHeight=height;
     if(scene.digital){
