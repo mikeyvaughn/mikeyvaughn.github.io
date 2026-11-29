@@ -171,7 +171,7 @@
     }
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
     nextFlight(scene);
-    if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.right,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
+    if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.left,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
     scene.bank=Math.atan2(scene.flight.vy,scene.flight.vx)*180/Math.PI+90;paint(scene);
   }
   function sizeScene(scene){
@@ -250,7 +250,7 @@
       f.headerTime=(f.headerTime||0)+dt;
       // A continuous S flight: vertical velocity remains nonzero at each rounded end turn.
       const t=f.headerTime/(span/43)*Math.PI;
-      const u=(1+Math.cos(t))/2;
+      const u=(1-Math.cos(t))/2;
       const amplitude=(b.bottom-b.top)*.49;
       const sweeps=Math.max(3,Math.round(span/280)*2-1);
       const next={x:b.left+span*u,y:(b.top+b.bottom)/2+Math.sin(t*sweeps)*amplitude};
