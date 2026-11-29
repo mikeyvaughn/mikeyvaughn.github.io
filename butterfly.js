@@ -177,7 +177,7 @@
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
     nextFlight(scene);
     if(scene.mobileLane){
-      const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,b)=>b.y-a.y||b.x-a.x)[0]||{x:b.right,y:b.top})};
+      const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,c)=>Math.abs(a.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))-Math.abs(c.y-(b.top+Math.min(140,(b.bottom-b.top)*.3)))||c.x-a.x)[0]||{x:b.right,y:b.top})};
       scene.flight.vx=(Math.random()-.5)*4;scene.flight.vy=-scene.flight.speed*.75;
       scene.flight.mobileTarget=null;scene.flight.mobileDirection=-1;
     }
