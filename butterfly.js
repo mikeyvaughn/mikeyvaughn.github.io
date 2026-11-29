@@ -174,7 +174,8 @@
     if(scene.mobileLane){
       const b=bounds(scene);scene.point={x:(b.left+b.right)/2,y:b.top};
       scene.flight.vx=0;scene.flight.vy=scene.flight.speed;
-      scene.flight.mobileTime=0;
+      scene.flight.mobilePhase=0;
+      scene.flight.vx=1;scene.flight.vy=0;
     }
     if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.left,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
     scene.bank=Math.atan2(scene.flight.vy,scene.flight.vx)*180/Math.PI+90;paint(scene);
@@ -258,19 +259,19 @@
     const glide=smooth((cycleTime-f.burst)/180)*(1-smooth((cycleTime-cycle+180)/180));
     scene.phase+=delta/f.cadence*Math.PI*2*(1-glide);
     if(scene.mobileLane){
-      // A section-local downward pass, with soft lateral drift in the clear gutter.
-      const b=bounds(scene);f.mobileTime=(f.mobileTime||0)+dt;
-      const mid=(b.left+b.right)/2,range=(b.right-b.left)*.36;
-      const targetX=mid+range*(.72*Math.sin(f.mobileTime*1.15)+.28*Math.sin(f.mobileTime*.47));
-      const response=1-Math.exp(-dt/.65);
-      f.vx+=((targetX-scene.point.x)*1.7-f.vx)*response;
-      const remaining=b.bottom-scene.point.y;
-      const descent=f.speed*(.92+.08*Math.sin(f.mobileTime*.8))*(.45+.55*smooth(remaining/38));
-      f.vy+=(descent-f.vy)*response;
-      const next={x:clamp(scene.point.x+f.vx*dt,b.left,b.right),y:Math.min(b.bottom,scene.point.y+f.vy*dt)};
+      // A continuous down-and-up loop with smooth turns inside the clear mobile lane.
+      const b=bounds(scene),span=Math.max(1,b.bottom-b.top);
+      if(f.mobilePhase==null){
+        const phase=Math.acos(clamp(1-2*(scene.point.y-b.top)/span,-1,1));
+        f.mobilePhase=f.vy<0?Math.PI*2-phase:phase;
+      }
+      f.mobilePhase+=dt*Math.PI*f.speed/span;
+      const t=f.mobilePhase,mid=(b.left+b.right)/2,range=(b.right-b.left)*.4;
+      const next={x:mid+range*(Math.sin(t)+.12*Math.sin(t*3)*Math.sin(t)**2),y:b.top+span*(1-Math.cos(t))/2};
+      f.vx=(next.x-scene.point.x)/Math.max(dt,.001);f.vy=(next.y-scene.point.y)/Math.max(dt,.001);
       if(clearPosition(scene,next)){scene.point=next;f.blocked=0;}else f.blocked+=delta;
       f.pattern=null;
-      if((remaining<14||f.blocked>350)&&scene.fadeOut<=0)scene.fadeOut=1200;
+      if(f.blocked>350&&scene.fadeOut<=0)scene.fadeOut=1200;
     }else if(scene.header&&scene.navRoute){
       const b=bounds(scene),span=Math.max(1,b.right-b.left);
       f.headerTime=(f.headerTime||0)+dt;
@@ -381,7 +382,7 @@
       if(active.cooldown>0){active.cooldown=Math.max(0,active.cooldown-delta);if(active.cooldown===0){active.outing=0;active.outingLimit=outingDuration(active.header);entrance(active);}}
       else{
         advance(active,delta);active.outing+=delta;
-        if(active.fadeOut>0){active.fadeOut-=delta;if(active.fadeOut<=0)active.cooldown=3000+Math.random()*1000;}
+        if(active.fadeOut>0){active.fadeOut-=delta;if(active.fadeOut<=0)active.cooldown=active.width<=760?3000:3000+Math.random()*1000;}
         else if(!active.header&&active.outing>active.outingLimit)active.fadeOut=1400;
       }
     }
