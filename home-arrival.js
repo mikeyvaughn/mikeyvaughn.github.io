@@ -3,8 +3,9 @@
   const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const hero=document.querySelector('#home.hero'),name=document.querySelector('#hero-title>span');
   if(!hero||!name||!mobile.matches||reduced.matches)return;
-  let art,layer,raf=0,finished=false,elapsed=0,previous=0,anchor;
+  let art,layer,raf=0,finished=false,elapsed=0,previous=0,anchor,phase=0,bank=0;
   const size=46,height=size*.8,tail=size*.696;
+  const approach=3600,perch=1800,departure=3200,end=approach+perch+departure;
   const stop=()=>{finished=true;cancelAnimationFrame(raf);layer?.remove();};
   function measure(){
     const node=name.firstChild,index=node?.textContent.indexOf('h');
@@ -22,28 +23,48 @@
   const ease=t=>t*t*(3-2*t);
   function position(t){
     const a=anchor;
-    if(t<1700){const p=t/1700;return cubic({x:a.width+size*.5,y:Math.max(20,a.y-12)},{x:a.width*.74,y:Math.max(10,a.y-76)},{x:a.x-30,y:a.y-38},{x:a.x,y:a.y},ease(p));}
-    if(t<3100)return{x:a.x,y:a.y};
-    const p=Math.min(1,(t-3100)/1600);
-    return cubic({x:a.x,y:a.y},{x:a.x-22,y:Math.max(8,a.y-58)},{x:a.width*.8,y:Math.max(4,a.y-84)},{x:a.width+size,y:Math.max(8,a.y-34)},ease(p));
+    if(t<approach){
+      const p=t/approach,q=ease(p),envelope=Math.sin(Math.PI*p)**2;
+      const point=cubic({x:a.width+size*.5,y:Math.max(24,a.y-8)},{x:a.width*.74,y:Math.max(22,a.y-55)},{x:a.x-28,y:a.y-35},{x:a.x,y:a.y},q);
+      point.x+=6*Math.sin(p*Math.PI*2)*envelope;
+      point.y+=4*Math.sin(p*Math.PI*3)*envelope;
+      return point;
+    }
+    if(t<approach+perch)return{x:a.x,y:a.y};
+    const p=Math.min(1,(t-approach-perch)/departure),envelope=Math.sin(Math.PI*p)**2;
+    const point=cubic({x:a.x,y:a.y},{x:a.x-20,y:Math.max(20,a.y-46)},{x:a.width*.8,y:Math.max(20,a.y-58)},{x:a.width+size,y:Math.max(24,a.y-22)},ease(p));
+    point.y+=5*Math.sin(p*Math.PI*2)*envelope;
+    return point;
   }
   function frame(time){
     if(finished)return;
     if(!mobile.matches||reduced.matches||hero.getBoundingClientRect().top < -120){stop();return;}
     if(document.hidden){previous=0;raf=requestAnimationFrame(frame);return;}
-    elapsed+=previous?Math.min(50,time-previous):0;previous=time;
+    const delta=previous?Math.min(50,time-previous):0;elapsed+=delta;previous=time;
     if(elapsed<650){raf=requestAnimationFrame(frame);return;}
-    const t=elapsed-650,p=position(t),rest=t>=1700&&t<3100;
-    art.dataset.phase=rest?'rest':t<1700?'arrival':'departure';
-    const fade=Math.min(1,t/180,Math.max(0,(4700-t)/240));
-    const settle=rest?1:Math.max(0,1-Math.abs(t-1700)/350);
-    const opening=rest?.46+.035*Math.sin(t*.003):.64+.3*Math.sin(t*.018);
+    const t=elapsed-650,p=position(t),rest=t>=approach&&t<approach+perch;
+    art.dataset.phase=rest?'rest':t<approach?'arrival':'departure';
+    const fade=Math.min(1,t/300,Math.max(0,(end-t)/350));
+    // Match the ambient butterflies: asymmetric wingbeats followed by brief glides.
+    const cycle=t%2200,glide=ease(Math.max(0,Math.min(1,(cycle-1200)/220)))*(1-ease(Math.max(0,Math.min(1,(cycle-1980)/220))));
+    phase+=delta/340*Math.PI*2*(1-glide);
+    const q=((phase/(Math.PI*2))%1+1)%1;
+    const beat=q<.56?.98-.74*ease(q/.56):.24+.74*ease((q-.56)/.44);
+    const settle=rest?1:t<approach?ease(Math.max(0,(t-approach+650)/650)):1-ease(Math.min(1,(t-approach-perch)/500));
+    const flying=beat*(1-glide)+.96*glide;
+    const opening=flying*(1-settle)+(.46+.025*Math.sin(t*.003))*settle;
+    const lift=.14*(1-opening)*(1-glide)*(1-settle);
     art.style.setProperty('--wing-open',String(opening));art.style.setProperty('--wing-right-open',String(opening));
-    const next=position(Math.min(4700,t+12));
-    const bank=rest?0:Math.max(-22,Math.min(22,(next.x-p.x)*1.5))*(1-settle);
+    art.style.setProperty('--wing-lift',String(lift));art.style.setProperty('--wing-right-lift',String(-lift));
+    art.style.setProperty('--hindwing-lag',`${.45*Math.sin(phase-.25)*(1-glide)*(1-settle)}deg`);
+    const next=position(Math.min(end,t+20));
+    const heading=Math.atan2(next.x-p.x,Math.max(.2,Math.abs(next.y-p.y)))*180/Math.PI*.3;
+    const target=heading*(1-settle),turn=target-bank;
+    const change=turn*(1-Math.exp(-delta/400));bank+=Math.max(-100*delta/1000,Math.min(100*delta/1000,change));
+    if(rest&&Math.abs(bank)<.05)bank=0;
     art.style.opacity=String(fade);
-    art.style.transform=`translate3d(${p.x-size*.5}px,${p.y-tail}px,0) rotate(${bank}deg)`;
-    if(t>=4700){stop();return;}
+    art.style.transform=`translate3d(${p.x-size*.5}px,${p.y-tail}px,0) rotate(${bank*(1-settle)}deg)`;
+    if(t>=end){stop();return;}
     raf=requestAnimationFrame(frame);
   }
   async function start(){
