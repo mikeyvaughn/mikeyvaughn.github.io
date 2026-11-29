@@ -51,10 +51,10 @@
     // Alternate roomy desktop pockets on each visit, without crossing the text.
     const alternating=scene.width>760&&(scene.statement||scene.footer);
     const introSide=alternating&&scene.visitSide==='intro';
-    const requestedLeft=scene.width>760?(scene.header&&scene.navRoute?scene.navRoute.left:alternating&&!introSide?scene.width*.6:8):8;
+    const requestedLeft=scene.mobileLane?Math.max(8,right-16):scene.width>760?(scene.header&&scene.navRoute?scene.navRoute.left:alternating&&!introSide?scene.width*.6:8):8;
     const requestedRight=introSide?Math.min(right,scene.width*.6-scene.art.offsetWidth):right;
     const radius=scene.art.offsetWidth*.48,cy=scene.art.offsetHeight*.525;
-    const top=Math.max(6,Math.ceil(radius-cy)+6);
+    const top=Math.max(6,Math.ceil(radius-cy)+6,scene.mobileLaneTop||0);
     return{left:Math.min(right,Math.max(8,requestedLeft)),right:scene.header&&scene.navRoute?Math.min(right,scene.navRoute.right):requestedRight,top,bottom:Math.max(top+1,(scene.zoneHeight||scene.height)-cy-radius-6)};
   }
   function footprint(scene,p,padding=8,scale=1){
@@ -171,6 +171,11 @@
     }
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
     nextFlight(scene);
+    if(scene.mobileLane){
+      const b=bounds(scene);scene.point={x:(b.left+b.right)/2,y:b.top};
+      scene.flight.vx=0;scene.flight.vy=scene.flight.speed;
+      scene.flight.mobileTime=0;
+    }
     if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.left,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
     scene.bank=Math.atan2(scene.flight.vy,scene.flight.vx)*180/Math.PI+90;paint(scene);
   }
@@ -181,6 +186,13 @@
     const firstFlight=!scene.point;
     scene.width=width;scene.height=height;
     if(!scene.header)scene.art.style.width='';
+    scene.mobileLane=scene.statement&&width<=760;
+    scene.mobileLaneTop=0;
+    if(scene.mobileLane){
+      scene.art.style.width=width<360?'48px':'56px';
+      const root=scene.section.getBoundingClientRect(),heading=scene.section.querySelector('h2').getBoundingClientRect();
+      scene.mobileLaneTop=heading.bottom-root.top+12;
+    }
     scene.zoneHeight=height;
     if(scene.digital){
       // Keep this tall section's route near its introduction, rather than below it.
@@ -245,7 +257,21 @@
     const cycle=f.burst+f.coast,cycleTime=f.clock%cycle;
     const glide=smooth((cycleTime-f.burst)/180)*(1-smooth((cycleTime-cycle+180)/180));
     scene.phase+=delta/f.cadence*Math.PI*2*(1-glide);
-    if(scene.header&&scene.navRoute){
+    if(scene.mobileLane){
+      // A section-local downward pass, with soft lateral drift in the clear gutter.
+      const b=bounds(scene);f.mobileTime=(f.mobileTime||0)+dt;
+      const mid=(b.left+b.right)/2,range=(b.right-b.left)*.36;
+      const targetX=mid+range*(.72*Math.sin(f.mobileTime*1.15)+.28*Math.sin(f.mobileTime*.47));
+      const response=1-Math.exp(-dt/.65);
+      f.vx+=((targetX-scene.point.x)*1.7-f.vx)*response;
+      const remaining=b.bottom-scene.point.y;
+      const descent=f.speed*(.92+.08*Math.sin(f.mobileTime*.8))*(.45+.55*smooth(remaining/38));
+      f.vy+=(descent-f.vy)*response;
+      const next={x:clamp(scene.point.x+f.vx*dt,b.left,b.right),y:Math.min(b.bottom,scene.point.y+f.vy*dt)};
+      if(clearPosition(scene,next)){scene.point=next;f.blocked=0;}else f.blocked+=delta;
+      f.pattern=null;
+      if((remaining<14||f.blocked>350)&&scene.fadeOut<=0)scene.fadeOut=1200;
+    }else if(scene.header&&scene.navRoute){
       const b=bounds(scene),span=Math.max(1,b.right-b.left);
       f.headerTime=(f.headerTime||0)+dt;
       // A continuous S flight: vertical velocity remains nonzero at each rounded end turn.
