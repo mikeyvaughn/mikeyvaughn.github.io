@@ -51,7 +51,7 @@
     // Alternate roomy desktop pockets on each visit, without crossing the text.
     const alternating=scene.width>760&&(scene.statement||scene.footer);
     const introSide=alternating&&scene.visitSide==='intro';
-    const requestedLeft=scene.mobileLane?Math.max(8,right-16):scene.width>760?(scene.header&&scene.navRoute?scene.navRoute.left:alternating&&!introSide?scene.width*.6:8):8;
+    const requestedLeft=scene.width>760?(scene.header&&scene.navRoute?scene.navRoute.left:alternating&&!introSide?scene.width*.6:8):8;
     const requestedRight=introSide?Math.min(right,scene.width*.6-scene.art.offsetWidth):right;
     const radius=scene.art.offsetWidth*.48,cy=scene.art.offsetHeight*.525;
     const top=Math.max(6,Math.ceil(radius-cy)+6,scene.mobileLaneTop||0);
@@ -111,6 +111,11 @@
   function clearPosition(scene,p){
     const b=bounds(scene);
     return p.x>=b.left&&p.x<=b.right&&p.y>=b.top&&p.y<=b.bottom&&clearPoint(scene,p);
+  }
+  function clearSegment(scene,a,b){
+    const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8));
+    for(let i=1;i<=steps;i++)if(!clearPosition(scene,{x:a.x+(b.x-a.x)*i/steps,y:a.y+(b.y-a.y)*i/steps}))return false;
+    return true;
   }
   function clearDistance(scene,angle,range){
     const dx=Math.cos(angle),dy=Math.sin(angle);let clear=0;
@@ -172,7 +177,7 @@
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
     nextFlight(scene);
     if(scene.mobileLane){
-      const b=bounds(scene);scene.point={x:(b.left+b.right)/2,y:b.top};
+      const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,b)=>a.y-b.y||b.x-a.x)[0]||{x:b.right,y:b.top})};
       scene.flight.vx=(Math.random()-.5)*4;scene.flight.vy=scene.flight.speed*.75;
       scene.flight.mobileTarget=null;scene.flight.mobileDirection=1;
     }
@@ -258,27 +263,41 @@
     const glide=smooth((cycleTime-f.burst)/180)*(1-smooth((cycleTime-cycle+180)/180));
     scene.phase+=delta/f.cadence*Math.PI*2*(1-glide);
     if(scene.mobileLane){
-      // Free velocity follows changing open-space targets, rather than a repeating curve.
+      // Follow reachable pockets around the actual text contours, with free steering.
       const b=bounds(scene),span=Math.max(1,b.bottom-b.top);
-      if(!f.mobileTarget||Math.hypot(f.mobileTarget.x-scene.point.x,f.mobileTarget.y-scene.point.y)<36){
+      if(!f.mobileTarget||Math.hypot(f.mobileTarget.x-scene.point.x,f.mobileTarget.y-scene.point.y)<34){
         let direction=f.mobileDirection||(f.vy<0?-1:1);
-        if(scene.point.y>b.bottom-76)direction=-1;
-        else if(scene.point.y<b.top+76)direction=1;
-        else if(Math.random()<.2)direction*=-1;
+        if(scene.point.y>b.bottom-70)direction=-1;
+        else if(scene.point.y<b.top+70)direction=1;
+        else if(Math.random()<.18)direction*=-1;
+        const reach=Math.min(190,Math.max(90,span*.4));
+        const candidates=sign=>scene.waypoints.filter(p=>(p.y-scene.point.y)*sign>30&&Math.abs(p.y-scene.point.y)<reach&&clearSegment(scene,scene.point,p));
+        let choices=candidates(direction);
+        if(!choices.length){direction*=-1;choices=candidates(direction);}
         f.mobileDirection=direction;
-        const distance=span*(.28+Math.random()*.34);
-        f.mobileTarget={x:b.left+2+Math.random()*Math.max(0,b.right-b.left-4),y:clamp(scene.point.y+direction*distance,b.top+12,b.bottom-12)};
+        let best=-Infinity,target=null;
+        for(const p of choices){
+          const score=Math.abs(p.x-scene.point.x)*.65+Math.abs(p.y-scene.point.y)*.2+Math.random()*35;
+          if(score>best){best=score;target=p;}
+        }
+        f.mobileTarget=target||{...scene.point};
       }
-      const target=f.mobileTarget,direction=Math.sign(target.y-scene.point.y)||f.mobileDirection;
-      const edgeRoom=direction>0?b.bottom-scene.point.y:scene.point.y-b.top;
-      const desiredY=direction*f.speed*(.88-.18*glide)*(.35+.65*smooth(edgeRoom/70));
-      const desiredX=(target.x-scene.point.x)*.85+1.3*Math.sin(f.clock/1700)+.6*Math.sin(f.clock/730);
-      const response=1-Math.exp(-dt/.8);
-      f.vx+=(desiredX-f.vx)*response;f.vy+=(desiredY-f.vy)*response;
-      const next={x:clamp(scene.point.x+f.vx*dt,b.left,b.right),y:clamp(scene.point.y+f.vy*dt,b.top,b.bottom)};
-      if(clearPosition(scene,next)){scene.point=next;f.blocked=0;}else f.blocked+=delta;
+      const target=f.mobileTarget,current=Math.atan2(f.vy,f.vx);
+      const desired=Math.atan2(target.y-scene.point.y,target.x-scene.point.x)+.06*Math.sin(f.clock/1500);
+      const lookAhead=Math.max(36,f.speed*1.5);let steering=desired,best=-Infinity;
+      for(const offset of [0,.3,-.3,.65,-.65,1.1,-1.1,1.65,-1.65,Math.PI]){
+        const angle=desired+offset,room=clearDistance(scene,angle,lookAhead)/lookAhead;
+        const score=room*3.5-Math.abs(offset)*.85-Math.abs(angleDifference(angle,current))*.12;
+        if(score>best){best=score;steering=angle;}
+      }
+      const forward=clearDistance(scene,current,lookAhead)/lookAhead;
+      const speed=f.speed*(.9-.18*glide)*(.25+.75*smooth(forward/.75));
+      const response=1-Math.exp(-dt/.6);
+      f.vx+=(Math.cos(steering)*speed-f.vx)*response;f.vy+=(Math.sin(steering)*speed-f.vy)*response;
+      const next={x:scene.point.x+f.vx*dt,y:scene.point.y+f.vy*dt};
+      if(clearPosition(scene,next)){scene.point=next;f.blocked=0;}else{f.vx*=.82;f.vy*=.82;f.mobileTarget=null;f.blocked+=delta;}
       f.pattern=null;
-      if(f.blocked>350&&scene.fadeOut<=0)scene.fadeOut=1200;
+      if(f.blocked>900&&scene.fadeOut<=0)scene.fadeOut=1200;
     }else if(scene.header&&scene.navRoute){
       const b=bounds(scene),span=Math.max(1,b.right-b.left);
       f.headerTime=(f.headerTime||0)+dt;
