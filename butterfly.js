@@ -155,7 +155,7 @@
     let angle=Math.atan2(scene.heading.y,scene.heading.x),room=-1;
     for(let i=0;i<16;i++){
       const candidate=i*Math.PI/8,clear=clearDistance(scene,candidate,85);
-      const score=clear+Math.random()*12;
+      const score=clear+Math.random()*12+(scene.statement&&!scene.mobileLane?-Math.sin(candidate)*12:0);
       if(score>room){room=score;angle=candidate;}
     }
     const speed=30+Math.random()*14;
@@ -177,9 +177,9 @@
     scene.scale=1;scene.point=randomPoint(scene);scene.art.classList.remove('is-perched');
     nextFlight(scene);
     if(scene.mobileLane){
-      const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,b)=>a.y-b.y||b.x-a.x)[0]||{x:b.right,y:b.top})};
-      scene.flight.vx=(Math.random()-.5)*4;scene.flight.vy=scene.flight.speed*.75;
-      scene.flight.mobileTarget=null;scene.flight.mobileDirection=1;
+      const b=bounds(scene);scene.point={...(scene.waypoints.slice().sort((a,b)=>b.y-a.y||b.x-a.x)[0]||{x:b.right,y:b.top})};
+      scene.flight.vx=(Math.random()-.5)*4;scene.flight.vy=-scene.flight.speed*.75;
+      scene.flight.mobileTarget=null;scene.flight.mobileDirection=-1;
     }
     if(scene.header&&scene.navRoute){const b=bounds(scene);scene.point={x:b.left,y:(b.top+b.bottom)/2};scene.outingLimit=Math.max(scene.outingLimit,(b.right-b.left)/43*1000+3500);scene.flight.headerTime=0;scene.flight.headerPhase=Math.random()*.24-.12;}
     scene.bank=Math.atan2(scene.flight.vy,scene.flight.vx)*180/Math.PI+90;paint(scene);
@@ -195,8 +195,8 @@
     scene.mobileLaneTop=0;
     if(scene.mobileLane){
       scene.art.style.width=width<360?'48px':'56px';
-      const root=scene.section.getBoundingClientRect(),heading=scene.section.querySelector('h2').getBoundingClientRect();
-      scene.mobileLaneTop=heading.bottom-root.top+12;
+      const root=scene.section.getBoundingClientRect(),label=scene.section.querySelector('.eyebrow').getBoundingClientRect();
+      scene.mobileLaneTop=label.bottom-root.top+12;
     }
     scene.zoneHeight=height;
     if(scene.digital){
@@ -269,15 +269,15 @@
         let direction=f.mobileDirection||(f.vy<0?-1:1);
         if(scene.point.y>b.bottom-70)direction=-1;
         else if(scene.point.y<b.top+70)direction=1;
-        else if(Math.random()<.18)direction*=-1;
-        const reach=Math.min(190,Math.max(90,span*.4));
-        const candidates=sign=>scene.waypoints.filter(p=>(p.y-scene.point.y)*sign>30&&Math.abs(p.y-scene.point.y)<reach&&clearSegment(scene,scene.point,p));
+        else if(Math.random()<.05)direction*=-1;
+        const reach=Math.min(280,Math.max(130,span*.52));
+        const candidates=sign=>scene.waypoints.filter(p=>(p.y-scene.point.y)*sign>50&&Math.abs(p.y-scene.point.y)<reach&&clearSegment(scene,scene.point,p));
         let choices=candidates(direction);
         if(!choices.length){direction*=-1;choices=candidates(direction);}
         f.mobileDirection=direction;
         let best=-Infinity,target=null;
         for(const p of choices){
-          const score=Math.abs(p.x-scene.point.x)*.65+Math.abs(p.y-scene.point.y)*.2+Math.random()*35;
+          const score=Math.abs(p.x-scene.point.x)*.65+Math.abs(p.y-scene.point.y)*.45+Math.random()*25;
           if(score>best){best=score;target=p;}
         }
         f.mobileTarget=target||{...scene.point};
@@ -292,7 +292,7 @@
       }
       const forward=clearDistance(scene,current,lookAhead)/lookAhead;
       const speed=f.speed*(.9-.18*glide)*(.25+.75*smooth(forward/.75));
-      const response=1-Math.exp(-dt/.6);
+      const response=1-Math.exp(-dt/.72);
       f.vx+=(Math.cos(steering)*speed-f.vx)*response;f.vy+=(Math.sin(steering)*speed-f.vy)*response;
       const next={x:scene.point.x+f.vx*dt,y:scene.point.y+f.vy*dt};
       if(clearPosition(scene,next)){scene.point=next;f.blocked=0;}else{f.vx*=.82;f.vy*=.82;f.mobileTarget=null;f.blocked+=delta;}
@@ -320,7 +320,7 @@
     }
     const forward=clearDistance(scene,current,lookAhead)/lookAhead;
     const braking=.45+.55*smooth(forward/.8),speed=f.speed*(1.04-.2*glide)*braking;
-    const response=1-Math.exp(-dt/.55);
+    const response=1-Math.exp(-dt/.7);
     f.vx+=(Math.cos(steering)*speed+f.windX-f.vx)*response;
     f.vy+=(Math.sin(steering)*speed+f.windY-f.vy)*response;
     const next={x:scene.point.x+f.vx*dt,y:scene.point.y+f.vy*dt};
@@ -338,7 +338,8 @@
       const target=Math.atan2(f.vy,f.vx)*180/Math.PI+90;
       if(scene.bank===null)scene.bank=target;
       const turn=angleDifference(target*Math.PI/180,scene.bank*Math.PI/180)*180/Math.PI;
-      scene.bank+=turn*(1-Math.exp(-dt/.32));
+      const easedTurn=turn*(1-Math.exp(-dt/.5));
+      scene.bank+=clamp(easedTurn,-100*dt,100*dt);
     }
     const q=((scene.phase/(Math.PI*2))%1+1)%1;
     const beat=q<.56?.98-.74*smooth(q/.56):.24+.74*smooth((q-.56)/.44);
