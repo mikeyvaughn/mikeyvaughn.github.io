@@ -705,3 +705,6 @@ body:has(.masthead.menu-open) .back-to-top{visibility:hidden}
 .hero-story-slot a{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:.85rem;font-weight:600}
 .hero-story-slot a[hidden]{display:none}
 .hero-story-slot a span{display:inline;font-size:inherit;margin:0}
+
+/* Mobile captions omit the source-story row and its reserved space. */
+@media(max-width:760px){.hero-story-slot{display:none}}
