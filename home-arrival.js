@@ -3,7 +3,7 @@
   const mobile=matchMedia('(max-width:760px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const hero=document.querySelector('#home.hero'),name=document.querySelector('#hero-title>span');
   if(!hero||!name||!mobile.matches||reduced.matches)return;
-  let art,layer,raf=0,finished=false,elapsed=0,previous=0,anchor,phase=0,bank=0;
+  let art,layer,raf=0,finished=false,elapsed=0,previous=0,anchor,phase=0,bank=0,departureStarted=false;
   const size=46,height=size*.8,tail=size*.696;
   const approach=4200,perch=1800,departure=4200,end=approach+perch+departure;
   const stop=()=>{finished=true;cancelAnimationFrame(raf);layer?.remove();};
@@ -39,7 +39,8 @@
       return point;
     }
     if(t<approach+perch)return{x:a.x,y:a.y};
-    const p=Math.min(1,(t-approach-perch)/departure);
+    const raw=Math.min(1,(t-approach-perch)/departure);
+    const p=raw-.035*Math.sin(raw*Math.PI*2)*Math.sin(raw*Math.PI);
     // Reverse the incoming arc and reflect it around the landing point.
     const incoming=position(approach*(1-p));
     const exitSpan=(a.x+size*1.5)/(a.width+size*.7-a.x);
@@ -56,7 +57,10 @@
     art.dataset.phase=rest?'rest':t<approach?'arrival':'departure';
     const fade=Math.min(1,t/300);
     // Match the ambient butterflies: asymmetric wingbeats followed by brief glides.
-    const cycle=t%2200,glide=ease(Math.max(0,Math.min(1,(cycle-1200)/220)))*(1-ease(Math.max(0,Math.min(1,(cycle-1980)/220))));
+    const departing=t>=approach+perch;
+    if(departing&&!departureStarted){phase=0;departureStarted=true;}
+    const wingTime=departing?t-approach-perch:t;
+    const cycle=wingTime%2200,glide=ease(Math.max(0,Math.min(1,(cycle-1200)/220)))*(1-ease(Math.max(0,Math.min(1,(cycle-1980)/220))));
     phase+=delta/(350+28*Math.sin(t*.0017))*Math.PI*2*(1-glide);
     const q=((phase/(Math.PI*2))%1+1)%1;
     const beat=q<.56?.98-.74*ease(q/.56):.24+.74*ease((q-.56)/.44);
@@ -69,12 +73,14 @@
     art.style.setProperty('--wing-lift',String(lift));art.style.setProperty('--wing-right-lift',String(-lift));
     art.style.setProperty('--hindwing-lag',`${.45*Math.sin(phase-.25)*(1-glide)*(1-settle)}deg`);
     const next=position(Math.min(end,t+20));
-    const heading=Math.atan2(next.x-p.x,Math.max(.2,Math.abs(next.y-p.y)))*180/Math.PI*.3;
+    const heading=Math.atan2(next.x-p.x,Math.max(.2,Math.abs(next.y-p.y)))*180/Math.PI*(departing?.36:.3);
     const target=heading*(1-settle),turn=target-bank;
     const change=turn*(1-Math.exp(-delta/550));bank+=Math.max(-100*delta/1000,Math.min(100*delta/1000,change));
     if(rest&&Math.abs(bank)<.05)bank=0;
+    // A restrained upward pulse accompanies takeoff strokes, settling into the glide.
+    const strokeLift=departing?1.1*(1-Math.cos(phase))*(1-glide)*(1-settle):0;
     art.style.opacity=String(fade);
-    art.style.transform=`translate3d(${p.x-size*.5}px,${p.y-tail}px,0) rotate(${bank*(1-settle)}deg)`;
+    art.style.transform=`translate3d(${p.x-size*.5}px,${p.y-tail-strokeLift}px,0) rotate(${bank*(1-settle)}deg)`;
     if(t>=end){stop();return;}
     raf=requestAnimationFrame(frame);
   }
