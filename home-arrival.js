@@ -35,7 +35,7 @@
     }
     if(t<approach+perch)return{x:a.x,y:a.y};
     const p=Math.min(1,(t-approach-perch)/departure),envelope=Math.sin(Math.PI*p)**2;
-    const point=cubic({x:a.x,y:a.y},{x:a.x-20,y:Math.max(20,a.y-46)},{x:a.width*.8,y:Math.max(20,a.y-58)},{x:a.width+size,y:Math.max(24,a.y-22)},ease(p));
+    const point=cubic({x:a.x,y:a.y},{x:a.x-20,y:Math.max(20,a.y-46)},{x:a.x*.35,y:Math.max(24,a.y-48)},{x:-size,y:Math.max(28,a.y-18)},ease(p));
     point.y+=5*Math.sin(p*Math.PI*2)*envelope;
     return point;
   }
