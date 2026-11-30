@@ -22,7 +22,7 @@
     const sky=Math.max(9,label.top-root.top-12);
     // Range includes font ascent/descent. Locate the actual ascender, not the line box.
     const top=r.bottom-(metrics.fontBoundingBoxDescent??parseFloat(s.fontSize)*.23)-metrics.actualBoundingBoxAscent;
-    return{x:r.left-root.left+r.width*.18,y:top-root.top,width:root.width,sky};
+    return{x:r.left-root.left+r.width*.18,y:top-root.top,width:root.width,sky,inset:root.left,viewport:document.documentElement.clientWidth};
   }
   const cubic=(a,b,c,d,t)=>{const u=1-t;return{x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*c.y+t*t*t*d.y};};
   const ease=t=>t*t*(3-2*t);
@@ -84,16 +84,16 @@
     if(finished||!mobile.matches||reduced.matches||scrollY>100)return;
     anchor=measure();const original=document.querySelector('.header-band .mfv-butterfly');if(!anchor||!original)return;
     layer=document.createElement('div');layer.className='home-arrival-surface';layer.setAttribute('aria-hidden','true');
-    layer.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3';
+    layer.style.cssText=`position:absolute;top:0;bottom:0;left:${-anchor.inset}px;width:${anchor.viewport}px;overflow:hidden;pointer-events:none;z-index:3`;
     art=original.cloneNode(true);art.className='mfv-butterfly home-arrival-monarch';art.removeAttribute('hidden');
-    art.style.cssText=`position:absolute;left:0;top:0;width:${size}px;height:${height}px;opacity:0;transition:none;pointer-events:none;transform-origin:50% 87%`;
+    art.style.cssText=`position:absolute;left:${anchor.inset}px;top:0;width:${size}px;height:${height}px;opacity:0;transition:none;pointer-events:none;transform-origin:50% 87%`;
     art.querySelectorAll('[id]').forEach(e=>{const old=e.id,next='arrival-'+old;e.id=next;art.querySelectorAll(`[href="#${old}"]`).forEach(n=>n.setAttribute('href','#'+next));art.querySelectorAll('[clip-path]').forEach(n=>{if(n.getAttribute('clip-path')===`url(#${old})`)n.setAttribute('clip-path',`url(#${next})`);});});
     for(const e of art.querySelectorAll('.monarch-cream')){e.style.opacity='0';e.setAttribute('opacity','0');e.setAttribute('visibility','hidden');}
     for(const e of art.querySelectorAll('.monarch-color')){e.style.opacity='1';e.setAttribute('opacity','1');e.setAttribute('visibility','visible');}
     if(getComputedStyle(hero).position==='static')hero.style.position='relative';
     layer.append(art);hero.append(layer);raf=requestAnimationFrame(frame);
   }
-  addEventListener('resize',()=>{if(!finished&&art){anchor=measure();if(!anchor)stop();}},{passive:true});
+  addEventListener('resize',()=>{if(!finished&&art){anchor=measure();if(!anchor)stop();else{layer.style.left=`${-anchor.inset}px`;layer.style.width=`${anchor.viewport}px`;art.style.left=`${anchor.inset}px`;}}},{passive:true});
   reduced.addEventListener('change',()=>{if(reduced.matches)stop();});
   addEventListener('pagehide',stop,{once:true});
   start();
