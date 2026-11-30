@@ -711,3 +711,6 @@ body:has(.masthead.menu-open) .back-to-top{visibility:hidden}
 
 /* Center the chat artwork within its mobile footer grid cell. */
 @media(max-width:760px){.conversation-heading img{align-self:center;margin-top:0;transform:translateX(-12px)}}
+
+/* Give the complete interview cover quieter mobile margins. */
+@media(max-width:760px){.interview-visual{width:min(100%,260px);max-width:260px;margin-block:10px 14px}.digital-grid{row-gap:36px}}
