@@ -710,4 +710,4 @@ body:has(.masthead.menu-open) .back-to-top{visibility:hidden}
 @media(max-width:760px){.hero-story-slot{display:none}}
 
 /* Center the chat artwork within its mobile footer grid cell. */
-@media(max-width:760px){.conversation-heading img{align-self:center;margin-top:0}}
+@media(max-width:760px){.conversation-heading img{align-self:center;margin-top:0;transform:translateX(-12px)}}
