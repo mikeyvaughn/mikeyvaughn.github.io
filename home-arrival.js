@@ -5,7 +5,7 @@
   if(!hero||!name||!mobile.matches||reduced.matches)return;
   let art,layer,raf=0,finished=false,elapsed=0,previous=0,anchor,phase=0,bank=0;
   const size=46,height=size*.8,tail=size*.696;
-  const approach=4200,perch=1800,departure=3200,end=approach+perch+departure;
+  const approach=4200,perch=1800,departure=4200,end=approach+perch+departure;
   const stop=()=>{finished=true;cancelAnimationFrame(raf);layer?.remove();};
   function measure(){
     const node=name.firstChild,index=node?.textContent.indexOf('h');
@@ -39,9 +39,11 @@
       return point;
     }
     if(t<approach+perch)return{x:a.x,y:a.y};
-    const p=Math.min(1,(t-approach-perch)/departure),envelope=Math.sin(Math.PI*p)**2;
-    const point=cubic({x:a.x,y:a.y},{x:a.x+34,y:a.y-20},{x:a.x*.8,y:a.sky-58},{x:-size*1.5,y:a.sky-50},ease(p));
-    point.y+=1.5*Math.sin(p*Math.PI*2)*envelope;
+    const p=Math.min(1,(t-approach-perch)/departure);
+    // Reverse the incoming arc and reflect it around the landing point.
+    const incoming=position(approach*(1-p));
+    const exitSpan=(a.x+size*1.5)/(a.width+size*.7-a.x);
+    const point={x:a.x-(incoming.x-a.x)*exitSpan,y:incoming.y};
     return point;
   }
   function frame(time){
