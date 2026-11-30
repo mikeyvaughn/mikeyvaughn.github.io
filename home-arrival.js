@@ -5,7 +5,7 @@
   if(!hero||!name||!mobile.matches||reduced.matches)return;
   let art,layer,raf=0,finished=false,elapsed=0,previous=0,anchor,phase=0,bank=0;
   const size=46,height=size*.8,tail=size*.696;
-  const approach=3600,perch=1800,departure=3200,end=approach+perch+departure;
+  const approach=4200,perch=1800,departure=3200,end=approach+perch+departure;
   const stop=()=>{finished=true;cancelAnimationFrame(raf);layer?.remove();};
   function measure(){
     const node=name.firstChild,index=node?.textContent.indexOf('h');
@@ -24,10 +24,13 @@
   function position(t){
     const a=anchor;
     if(t<approach){
-      const p=t/approach,q=ease(p),envelope=Math.sin(Math.PI*p)**2;
-      const point=cubic({x:a.width+size*.5,y:Math.max(24,a.y-8)},{x:a.width*.74,y:Math.max(22,a.y-55)},{x:a.x-28,y:a.y-35},{x:a.x,y:a.y},q);
-      point.x+=6*Math.sin(p*Math.PI*2)*envelope;
-      point.y+=4*Math.sin(p*Math.PI*3)*envelope;
+      const p=t/approach;
+      // Enter already moving, sweep inward without reversing, then brake into contact.
+      const q=1-Math.pow(1-p,1.65),envelope=Math.sin(Math.PI*p)**2;
+      const point=cubic({x:a.width+size*.7,y:a.y+8},{x:a.width-12,y:Math.max(27,a.y-28)},{x:a.x+12,y:Math.max(24,a.y-42)},{x:a.x,y:a.y},q);
+      // Small, low-frequency air drift fades out completely before touchdown.
+      point.x+=2.5*Math.sin(p*Math.PI*2.3)*envelope*(1-p);
+      point.y+=3*Math.sin(p*Math.PI*2.6)*envelope*(1-p);
       return point;
     }
     if(t<approach+perch)return{x:a.x,y:a.y};
@@ -47,20 +50,21 @@
     const fade=Math.min(1,t/300,Math.max(0,(end-t)/350));
     // Match the ambient butterflies: asymmetric wingbeats followed by brief glides.
     const cycle=t%2200,glide=ease(Math.max(0,Math.min(1,(cycle-1200)/220)))*(1-ease(Math.max(0,Math.min(1,(cycle-1980)/220))));
-    phase+=delta/340*Math.PI*2*(1-glide);
+    phase+=delta/(350+28*Math.sin(t*.0017))*Math.PI*2*(1-glide);
     const q=((phase/(Math.PI*2))%1+1)%1;
     const beat=q<.56?.98-.74*ease(q/.56):.24+.74*ease((q-.56)/.44);
     const settle=rest?1:t<approach?ease(Math.max(0,(t-approach+650)/650)):1-ease(Math.min(1,(t-approach-perch)/500));
     const flying=beat*(1-glide)+.96*glide;
     const opening=flying*(1-settle)+(.9+.08*Math.cos((t-approach)*.0035))*settle;
     const lift=.14*(1-opening)*(1-glide)*(1-settle);
-    art.style.setProperty('--wing-open',String(opening));art.style.setProperty('--wing-right-open',String(opening));
+    const asymmetry=Math.max(-.045,Math.min(.045,bank*.0015))*(1-settle);
+    art.style.setProperty('--wing-open',String(opening*(1-asymmetry)));art.style.setProperty('--wing-right-open',String(opening*(1+asymmetry)));
     art.style.setProperty('--wing-lift',String(lift));art.style.setProperty('--wing-right-lift',String(-lift));
     art.style.setProperty('--hindwing-lag',`${.45*Math.sin(phase-.25)*(1-glide)*(1-settle)}deg`);
     const next=position(Math.min(end,t+20));
     const heading=Math.atan2(next.x-p.x,Math.max(.2,Math.abs(next.y-p.y)))*180/Math.PI*.3;
     const target=heading*(1-settle),turn=target-bank;
-    const change=turn*(1-Math.exp(-delta/400));bank+=Math.max(-100*delta/1000,Math.min(100*delta/1000,change));
+    const change=turn*(1-Math.exp(-delta/550));bank+=Math.max(-100*delta/1000,Math.min(100*delta/1000,change));
     if(rest&&Math.abs(bank)<.05)bank=0;
     art.style.opacity=String(fade);
     art.style.transform=`translate3d(${p.x-size*.5}px,${p.y-tail}px,0) rotate(${bank*(1-settle)}deg)`;
