@@ -15,9 +15,14 @@
     const ctx=document.createElement('canvas').getContext('2d');
     ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
     const metrics=ctx.measureText('h');
+    // Do not route across an earlier line when accessibility or narrow widths wrap the name.
+    const first=document.createRange();first.setStart(document.querySelector('#hero-title').firstChild,0);first.setEnd(document.querySelector('#hero-title').firstChild,1);
+    if(r.top-first.getBoundingClientRect().top>parseFloat(s.fontSize)*.65)return null;
+    const label=hero.querySelector('.section-kicker').getBoundingClientRect();
+    const sky=Math.max(9,label.top-root.top-12);
     // Range includes font ascent/descent. Locate the actual ascender, not the line box.
     const top=r.bottom-(metrics.fontBoundingBoxDescent??parseFloat(s.fontSize)*.23)-metrics.actualBoundingBoxAscent;
-    return{x:r.left-root.left+r.width*.18,y:top-root.top,width:root.width};
+    return{x:r.left-root.left+r.width*.18,y:top-root.top,width:root.width,sky};
   }
   const cubic=(a,b,c,d,t)=>{const u=1-t;return{x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*c.y+t*t*t*d.y};};
   const ease=t=>t*t*(3-2*t);
@@ -27,7 +32,7 @@
       const p=t/approach;
       // Enter already moving, sweep inward without reversing, then brake into contact.
       const q=1-Math.pow(1-p,1.65),envelope=Math.sin(Math.PI*p)**2;
-      const point=cubic({x:a.width+size*.7,y:a.y+8},{x:a.width-12,y:Math.max(27,a.y-28)},{x:a.x+12,y:Math.max(24,a.y-42)},{x:a.x,y:a.y},q);
+      const point=cubic({x:a.width+size*.7,y:a.sky},{x:a.width-12,y:a.sky},{x:a.x+12,y:a.sky+6},{x:a.x,y:a.y},q);
       // Small, low-frequency air drift fades out completely before touchdown.
       point.x+=2.5*Math.sin(p*Math.PI*2.3)*envelope*(1-p);
       point.y+=3*Math.sin(p*Math.PI*2.6)*envelope*(1-p);
@@ -35,8 +40,8 @@
     }
     if(t<approach+perch)return{x:a.x,y:a.y};
     const p=Math.min(1,(t-approach-perch)/departure),envelope=Math.sin(Math.PI*p)**2;
-    const point=cubic({x:a.x,y:a.y},{x:a.x-20,y:Math.max(20,a.y-46)},{x:a.x*.35,y:Math.max(24,a.y-48)},{x:-size,y:Math.max(28,a.y-18)},ease(p));
-    point.y+=5*Math.sin(p*Math.PI*2)*envelope;
+    const point=cubic({x:a.x,y:a.y},{x:a.x+5,y:a.sky-28},{x:a.x*.65,y:a.sky},{x:-size,y:a.sky},ease(p));
+    point.y+=1.5*Math.sin(p*Math.PI*2)*envelope;
     return point;
   }
   function frame(time){
