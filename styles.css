@@ -708,3 +708,6 @@ body:has(.masthead.menu-open) .back-to-top{visibility:hidden}
 
 /* Mobile captions omit the source-story row and its reserved space. */
 @media(max-width:760px){.hero-story-slot{display:none}}
+
+/* Center the chat artwork within its mobile footer grid cell. */
+@media(max-width:760px){.conversation-heading img{align-self:center;margin-top:0}}
