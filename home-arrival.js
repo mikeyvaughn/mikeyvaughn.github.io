@@ -40,7 +40,7 @@
     }
     if(t<approach+perch)return{x:a.x,y:a.y};
     const p=Math.min(1,(t-approach-perch)/departure),envelope=Math.sin(Math.PI*p)**2;
-    const point=cubic({x:a.x,y:a.y},{x:a.x+5,y:a.sky-28},{x:a.x*.65,y:a.sky},{x:-size,y:a.sky},ease(p));
+    const point=cubic({x:a.x,y:a.y},{x:a.x+34,y:a.y-20},{x:a.x*.8,y:a.sky-58},{x:-size*1.5,y:a.sky-50},ease(p));
     point.y+=1.5*Math.sin(p*Math.PI*2)*envelope;
     return point;
   }
@@ -52,7 +52,7 @@
     if(elapsed<650){raf=requestAnimationFrame(frame);return;}
     const t=elapsed-650,p=position(t),rest=t>=approach&&t<approach+perch;
     art.dataset.phase=rest?'rest':t<approach?'arrival':'departure';
-    const fade=Math.min(1,t/300,Math.max(0,(end-t)/350));
+    const fade=Math.min(1,t/300);
     // Match the ambient butterflies: asymmetric wingbeats followed by brief glides.
     const cycle=t%2200,glide=ease(Math.max(0,Math.min(1,(cycle-1200)/220)))*(1-ease(Math.max(0,Math.min(1,(cycle-1980)/220))));
     phase+=delta/(350+28*Math.sin(t*.0017))*Math.PI*2*(1-glide);
